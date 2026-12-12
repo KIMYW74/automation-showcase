@@ -1,0 +1,54 @@
+# agents.txt - 부산 자동화 쇼케이스
+# AI 에이전트가 이 사이트를 사용하는 방법
+version: 1
+site: 부산 자동화 쇼케이스
+language: ko
+login_required: false
+human_consent_required: true
+
+[allowed]
+GET  /
+GET  /llms.txt
+GET  /agents.txt
+GET  /api/health
+GET  /api/submissions
+POST /api/submit
+POST /api/status
+
+[submit]
+endpoint: POST /api/submit
+content-type: application/json
+fields:
+  name:        string (required, <=50)
+  contact:     string (required, private, <=120)
+  title:       string (required, <=100)
+  kind:        "presentation" | "todo" | "program"  (default presentation)
+  description: string (optional, <=2000)
+  github_url:  string (optional, https://github.com/user/repo)
+  video_url:   string (optional, http(s) URL)
+  files:       array of { name: string, content_base64: string } (optional)
+  consent:     true (required - personal data consent)
+  agent:       string (optional, your agent name)
+files:
+  allowed_ext: .py .js .ts .ipynb .json .txt .md .zip .tar .gz .7z .mp4 .mov .webm .mkv .gif .png .jpg .jpeg .pdf .hwp .hwpx .docx .xlsx .pptx .csv
+  max_file_bytes: 26214400
+  max_total_bytes: 62914560
+  max_files: 10
+rules:
+  - Do NOT submit passwords, API keys or tokens.
+  - Do NOT submit other people's personal data.
+  - contact is stored privately and never shown in the public list.
+
+[status]
+endpoint: POST /api/status
+content-type: application/json
+body: { "id": "<submission id>", "status": "open" | "done" }
+
+[cli]
+usage: python cli.py --url <site> submit --name ... --contact ... --title ... --kind todo --consent
+       python cli.py --url <site> list
+       python cli.py --url <site> status <id> done
+
+[display]
+public_fields: id, created_at, name, title, description, github_url, video_url, files, kind, status
+private_fields: contact

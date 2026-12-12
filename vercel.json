@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/*.py": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/.well-known/agents.txt", "destination": "/agents.txt" }
+  ],
+  "headers": [
+    {
+      "source": "/(llms.txt|agents.txt)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }]
+    }
+  ]
+}

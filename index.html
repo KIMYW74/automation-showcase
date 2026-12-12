@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>부산 자동화 쇼케이스 · 수강생 작품 제출</title>
+<meta name="description" content="부산에서 만든 수강생 자동화 프로그램 쇼케이스. 로그인 없이 GitHub 또는 파일 업로드, 화면 녹화 가이드 제공." />
+<style>
+  :root{
+    /* 부산 상징 팔레트: 바다(딥 네이비·부산 블루), 하늘, 모래사장, 노을, 갈매기 */
+    --sea:#07294d; --busan:#1e6fd9; --sky:#7cc4f0; --sand:#f3d9a4; --sunset:#ef7d3c; --gull:#ffffff;
+    --bg:#f3f7fc; --card:#fff; --ink:#0c2138; --muted:#5b7290; --line:#dbe6f3;
+    --soft:#e8f2fe; --ok:#0f8a5f; --bad:#c0392b; --warn:#b9770e;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:var(--busan);text-decoration:none} a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  header.top{position:sticky;top:0;z-index:20;background:rgba(243,247,252,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+  .brand{font-weight:850;font-size:19px;color:var(--ink);white-space:nowrap;display:flex;align-items:center;gap:8px}
+  .brand .wave{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--busan),var(--sky));display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
+  .nav nav{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+  .nav nav a{color:var(--muted);font-size:14px;font-weight:700;padding:8px 10px;border-radius:8px}
+  .nav nav a:hover{background:#fff;color:var(--ink);text-decoration:none}
+  .nav nav a.api{color:var(--busan);border:1px solid #bfdbfe;background:#fff}
+
+  .hero{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--sea) 0%,#0b3a6b 55%,#12508f 100%);color:#fff;padding:64px 0 96px}
+  .hero .sun{position:absolute;right:8%;top:48px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe6b3,var(--sand) 60%,#f0b860);opacity:.95;box-shadow:0 0 90px rgba(243,217,164,.45)}
+  .hero .gull{position:absolute;color:#dbeafe;opacity:.85;font-size:22px}
+  .hero .gull.g1{right:22%;top:110px}.hero .gull.g2{right:16%;top:150px;font-size:15px}.hero .gull.g3{right:28%;top:170px;font-size:12px}
+  .hero .wave-svg{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:70px;display:block}
+  .hero .wrap{position:relative}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--sky);text-transform:uppercase}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--sunset)}
+  h1{font-size:clamp(34px,5vw,56px);line-height:1.12;margin:14px 0 16px;letter-spacing:-.02em;font-weight:850}
+  h1 .grad{background:linear-gradient(100deg,var(--sand),#ffd9a0 45%,var(--sky));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{font-size:18px;color:#cfe3f8;max-width:720px;margin:0 0 22px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#e8f3ff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700}
+  .chip.sand{border-color:rgba(243,217,164,.55);color:var(--sand);background:rgba(243,217,164,.1)}
+  .coords{position:absolute;right:0;bottom:84px;font:600 11px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.14em;color:#9fc6ea}
+
+  main{padding:8px 0 40px}
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;margin:22px 0;box-shadow:0 1px 2px rgba(12,33,56,.05)}
+  h2{font-size:26px;margin:0 0 6px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+  h2 .mark{width:10px;height:10px;border-radius:3px;background:var(--sunset);display:inline-block;flex:0 0 auto}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:15px}
+
+  form label{display:block;font-size:13px;font-weight:700;color:#2c4059;margin-bottom:14px}
+  input[type=text],input[type=email],input[type=url],select,textarea{width:100%;margin-top:6px;padding:12px 14px;border:1px solid #c6d5e8;border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--busan);box-shadow:0 0 0 3px rgba(30,111,217,.16)}
+  textarea{min-height:96px;resize:vertical}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:760px){ .grid2{grid-template-columns:1fr} }
+
+  .drop{border:2px dashed #b6d4f5;background:#f6fbff;border-radius:16px;padding:26px;text-align:center;margin:6px 0 12px;transition:.15s}
+  .drop.over{background:var(--soft);border-color:var(--busan)}
+  .drop .big{font-size:15px;font-weight:700}
+  .drop .hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .file-list{display:flex;flex-direction:column;gap:6px;margin:6px 0 16px}
+  .file-item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f6f9fd;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
+  .file-item .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file-item button{border:0;background:none;color:var(--bad);cursor:pointer;font-weight:700}
+  .check{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:13.5px;color:#2c4059;line-height:1.5}
+  .check input{width:auto;margin-top:3px}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  button.primary{background:var(--busan);color:#fff;border:0;border-radius:12px;padding:13px 22px;font:inherit;font-weight:800;cursor:pointer}
+  button.primary:hover{background:#175cb5}
+  button.primary:disabled{opacity:.55;cursor:not-allowed}
+  button.ghost{background:#fff;border:1px solid #b6d4f5;color:var(--busan);border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+  .small{font-size:13px;color:var(--muted)}
+  .status{margin-top:4px;font-size:14px;font-weight:600}
+  .status.ok{color:var(--ok)} .status.err{color:var(--bad)} .status.warn{color:var(--warn)}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media (max-width:900px){ .steps{grid-template-columns:1fr} }
+  .step{border:1px solid var(--line);border-radius:16px;padding:18px;background:#fbfdff}
+  .step .ico{font-size:26px}
+  .step h3{margin:8px 0 6px;font-size:16px}
+  .step ol{margin:0;padding-left:18px;font-size:13.5px;color:#2c4059}
+  .step li{margin:4px 0}
+  .kbd{display:inline-block;font:600 12px/1.2 ui-monospace,Consolas,monospace;background:#fff;border:1px solid #c6d5e8;border-bottom-width:3px;border-radius:6px;padding:2px 7px;color:#2c4059}
+  .tips{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;margin-top:16px}
+  @media (max-width:760px){ .tips{grid-template-columns:1fr} }
+  .tip{display:flex;gap:10px;font-size:14px;color:#2c4059}
+  .tip b{color:var(--ink)}
+  .tip .n{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--soft);color:var(--busan);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media (max-width:900px){ .gallery{grid-template-columns:1fr 1fr} }
+  @media (max-width:600px){ .gallery{grid-template-columns:1fr} }
+  .work{border:1px solid var(--line);border-radius:16px;padding:18px;background:#fff;display:flex;flex-direction:column;gap:8px;border-top:4px solid var(--busan)}
+  .work:nth-child(3n+2){border-top-color:var(--sunset)} .work:nth-child(3n){border-top-color:var(--sky)}
+  .work h3{margin:0;font-size:16px}
+  .work .by{font-size:12.5px;color:var(--muted);font-weight:700}
+  .work p{margin:0;font-size:13.5px;color:#3d5573;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .work .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+  .tag{font-size:11.5px;font-weight:700;background:#eef4fb;color:#3d5573;border-radius:999px;padding:3px 9px}
+  .tag.gh{background:#e8f2fe;color:#124a91}
+  .tag.vid{background:#fdf0e8;color:#a34d1c}
+  .empty{border:1px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--muted);font-size:14px;grid-column:1/-1}
+  .chip-btn{background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  .chip-btn.active{background:var(--busan);border-color:var(--busan);color:#fff}
+  .work.done{opacity:.62}
+  .work.done h3{text-decoration:line-through}
+  .tag.todo{background:#fffbeb;color:#92400e}
+  .small-btn{font-size:12px;padding:6px 12px;align-self:flex-start}
+
+  .privacy-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:760px){ .privacy-grid{grid-template-columns:1fr} }
+  .privacy-grid .box{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fbfdff}
+  .privacy-grid h3{margin:0 0 8px;font-size:15px}
+  .privacy-grid ul{margin:0;padding-left:18px;font-size:13.5px;color:#2c4059}
+  .privacy-grid li{margin:4px 0}
+
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:10px;background:#fff}
+  footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+  footer .links{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;font-weight:600}
+  footer .busan-line{font-size:12px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="#"><span class="wave">〜</span>부산 자동화 쇼케이스</a>
+    <nav>
+      <a href="#submit">제출하기</a>
+      <a href="#record">녹화 가이드</a>
+      <a href="#gallery">작품 갤러리</a>
+      <a href="#privacy">개인정보</a>
+      <a class="api" href="/llms.txt" target="_blank" rel="noreferrer">llms.txt</a>
+      <a class="api" href="/agents.txt" target="_blank" rel="noreferrer">agents.txt</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="sun"></div>
+  <span class="gull g1">︶</span><span class="gull g2">︶</span><span class="gull g3">︶</span>
+  <div class="wrap">
+    <div class="eyebrow"><span class="dot"></span> BUSAN · 수강생 자동화 쇼케이스</div>
+    <h1>에이전트의 보고,<br><span class="grad">부산에서 공유해요.</span></h1>
+    <p class="lead">각자 만든 발표자료와 해야 할 일, 자동화 프로그램을 올리고 서로 공유하는 공간입니다.
+      로그인 없이 제출할 수 있고, GitHub 주소나 파일, 데모 영상을 함께 올릴 수 있습니다. 녹화 방법도 아래에서 안내합니다.</p>
+    <div class="chips">
+      <span class="chip sand">✓ 로그인 필요 없음</span>
+      <span class="chip">GitHub 또는 파일 업로드</span>
+      <span class="chip">개인정보는 비공개 저장</span>
+      <span class="chip">llms.txt · agents.txt 제공</span>
+    </div>
+  </div>
+  <svg class="wave-svg" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,40 C180,80 360,0 540,30 C720,60 900,10 1080,30 C1260,50 1350,25 1440,35 L1440,70 L0,70 Z" fill="#f3f7fc"/>
+  </svg>
+  <div class="coords">35.1796°N · 129.0756°E</div>
+</section>
+
+<main class="wrap">
+
+  <!-- 제출 -->
+  <section class="card" id="submit">
+    <h2><span class="mark"></span>작품 제출하기</h2>
+    <p class="sub">아래 내용을 입력하고 제출하면 바로 등록됩니다. 별표(*)는 필수입니다.
+      비밀번호·API 키·토큰 같은 민감한 정보는 절대 올리지 마세요.</p>
+
+    <form id="submitForm" novalidate>
+      <div class="grid2">
+        <label>이름 *
+          <input id="fName" type="text" maxlength="50" placeholder="예: 김하루" required />
+        </label>
+        <label>연락처(이메일) *
+          <input id="fContact" type="email" maxlength="120" placeholder="you@example.com" required />
+        </label>
+      </div>
+
+      <label>작품 이름 *
+        <input id="fTitle" type="text" maxlength="100" placeholder="예: 엑셀 재고 자동 집계 봇" required />
+      </label>
+
+      <label>보고 유형 *
+        <select id="fKind">
+          <option value="presentation">📊 발표자료</option>
+          <option value="todo">✅ 해야 할 일</option>
+          <option value="program">⚙️ 자동화 프로그램</option>
+        </select>
+      </label>
+
+      <label>작품 설명
+        <textarea id="fDesc" maxlength="2000" placeholder="무엇을 자동화했는지, 어떻게 실행하는지, 사용한 도구를 적어주세요."></textarea>
+      </label>
+
+      <div class="grid2">
+        <label>GitHub 주소 (선택)
+          <input id="fGithub" type="url" placeholder="https://github.com/사용자/저장소" />
+        </label>
+        <label>데모 영상 링크 (선택)
+          <input id="fVideo" type="url" placeholder="https://youtu.be/..." />
+        </label>
+      </div>
+
+      <div id="drop" class="drop">
+        <div class="big">📁 자동화 프로그램 파일을 끌어다 놓거나</div>
+        <div style="margin-top:10px"><button type="button" class="ghost" id="pickBtn">파일 선택</button></div>
+        <div class="hint">허용: .py .js .ts .ipynb .json .md .txt .zip .mp4 .pdf .hwp .docx 등 · 파일당 25MB · 최대 10개 · 전체 60MB</div>
+        <input type="file" id="fFiles" multiple hidden />
+      </div>
+      <div id="fileList" class="file-list"></div>
+
+      <label class="check">
+        <input type="checkbox" id="fConsent" />
+        <span>개인정보 수집·이용에 동의합니다. *<br>
+        <span class="small" style="font-weight:500">이름·연락처는 제출 확인과 수상 안내 목적으로만 저장되며, 공개 갤러리에는 표시되지 않습니다. 동의는 언제든 철회할 수 있습니다.</span></span>
+      </label>
+
+      <div class="row" style="margin-top:16px">
+        <button class="primary" id="submitBtn" type="submit">제출하기</button>
+        <span id="formStatus" class="status"></span>
+      </div>
+    </form>
+  </section>
+
+  <!-- 녹화 가이드 -->
+  <section class="card" id="record">
+    <h2><span class="mark"></span>녹화 가이드 · 시연 영상 남기는 법</h2>
+    <p class="sub">작동 모습을 3~5분으로 녹화해 주세요. 프로그램 실행 → 결과 화면까지 담으면 충분합니다.
+      아래 방법 중 편한 것을 사용하세요.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="ico">🪟</div>
+        <h3>Windows</h3>
+        <ol>
+          <li><span class="kbd">Win</span> + <span class="kbd">G</span> → 게임 바 열기</li>
+          <li>‘캡처’ 위젯의 <b>녹화</b> 버튼 클릭</li>
+          <li>마이크 켜고 설명하며 실행</li>
+          <li>다시 <span class="kbd">Win</span>+<span class="kbd">G</span> → 중지</li>
+        </ol>
+        <p class="small" style="margin:8px 0 0">대안: OBS Studio(무료, 권장), PowerPoint → 삽입 → 화면 녹화</p>
+      </div>
+      <div class="step">
+        <div class="ico">🍎</div>
+        <h3>macOS</h3>
+        <ol>
+          <li><span class="kbd">Shift</span>+<span class="kbd">⌘</span>+<span class="kbd">5</span></li>
+          <li>‘화면 전체 기록’ 또는 부분 기록 선택</li>
+          <li>옵션에서 마이크 선택</li>
+          <li><b>기록</b> 클릭 → 끝나면 중지</li>
+        </ol>
+        <p class="small" style="margin:8px 0 0">대안: QuickTime Player → 파일 → 새 화면 기록</p>
+      </div>
+      <div class="step">
+        <div class="ico">📱</div>
+        <h3>휴대폰</h3>
+        <ol>
+          <li>iOS: 제어센터 → <b>화면 기록</b></li>
+          <li>Android: 빠른 설정 → <b>화면 녹화</b></li>
+          <li>마이크 사용 설정 확인</li>
+          <li>PC 화면은 PC에서 녹화하는 것을 권장</li>
+        </ol>
+        <p class="small" style="margin:8px 0 0">휴대폰으로 찍은 영상도 제출할 수 있습니다.</p>
+      </div>
+    </div>
+
+    <div class="tips">
+      <div class="tip"><span class="n">1</span><div><b>길이:</b> 3~5분이면 충분합니다. 핵심 실행 장면 위주로.</div></div>
+      <div class="tip"><span class="n">2</span><div><b>화면:</b> 전체 화면으로, 1080p 권장. 결과 화면은 5초 이상 유지.</div></div>
+      <div class="tip"><span class="n">3</span><div><b>설명:</b> “이것은 무엇을 자동화하고, 어떻게 실행합니다”를 말로 설명.</div></div>
+      <div class="tip"><span class="n">4</span><div><b>가리기:</b> 비밀번호·토큰·개인정보가 나오면 흐림 처리하거나 잘라내세요.</div></div>
+      <div class="tip"><span class="n">5</span><div><b>영상 크면:</b> YouTube에 ‘일부 공개’로 올리고 링크만 제출해도 됩니다.</div></div>
+      <div class="tip"><span class="n">6</span><div><b>파일명:</b> 이름_작품명.mp4 처럼 제출자 이름을 함께 적으면 확인이 쉬워요.</div></div>
+    </div>
+  </section>
+
+  <!-- 갤러리 -->
+  <section class="card" id="gallery">
+    <h2><span class="mark"></span>공유 보드</h2>
+    <p class="sub">에이전트·수강생이 올린 발표자료, 해야 할 일, 자동화 프로그램입니다. 연락처 등 개인정보는 표시되지 않습니다.</p>
+    <div class="row" id="boardFilters" style="margin-bottom:14px">
+      <button type="button" class="chip-btn active" data-filter="all">전체</button>
+      <button type="button" class="chip-btn" data-filter="presentation">📊 발표자료</button>
+      <button type="button" class="chip-btn" data-filter="todo">✅ 해야 할 일</button>
+      <button type="button" class="chip-btn" data-filter="program">⚙️ 자동화</button>
+    </div>
+    <div id="board" class="gallery">
+      <div class="empty">불러오는 중...</div>
+    </div>
+  </section>
+
+  <!-- 개인정보 -->
+  <section class="card" id="privacy">
+    <h2><span class="mark"></span>개인정보 수집·이용 안내</h2>
+    <p class="sub">제출 전에 아래 내용을 확인해 주세요. (개인정보 보호법에 따른 안내)</p>
+    <div class="privacy-grid">
+      <div class="box">
+        <h3>수집하는 항목</h3>
+        <ul>
+          <li>필수: 이름, 연락처(이메일), 작품 이름</li>
+          <li>선택: 설명, GitHub 주소, 데모 영상 링크, 업로드 파일</li>
+          <li>자동: 제출 시각</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>이용 목적</h3>
+        <ul>
+          <li>작품 제출 확인·전시</li>
+          <li>수상/피드백 안내 연락</li>
+          <li>그 외 목적으로 사용하지 않음</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>보관과 파기</h3>
+        <ul>
+          <li>연락처는 비공개로 저장, 갤러리에 미표시</li>
+          <li>철회 요청 시 해당 정보 삭제</li>
+          <li>동의는 언제든 철회 가능 (담당자에게 요청)</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>주의사항</h3>
+        <ul>
+          <li>비밀번호·API 키·토큰은 제출하지 마세요.</li>
+          <li>타인의 개인정보가 담긴 파일은 올리지 마세요.</li>
+          <li>공개 가능한 작품만 제출해 주세요.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <div style="font-weight:850;margin-bottom:6px">〜 부산 자동화 쇼케이스</div>
+      <div class="small">수강생 자동화 작품 제출 · 로그인 없이 제출 · 개인정보 비공개 저장</div>
+      <div class="busan-line" style="margin-top:8px">BUSAN · 35.1796°N 129.0756°E</div>
+    </div>
+    <div class="links">
+      <a href="/llms.txt" target="_blank" rel="noreferrer">llms.txt</a>
+      <a href="/agents.txt" target="_blank" rel="noreferrer">agents.txt</a>
+      <a href="/api/submissions" target="_blank" rel="noreferrer">API: 제출 목록</a>
+      <a href="#submit">제출하기</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+const MAX_FILE = 25 * 1024 * 1024;
+const MAX_TOTAL = 60 * 1024 * 1024;
+const MAX_FILES = 10;
+let picked = [];
+const $ = (id) => document.getElementById(id);
+
+function esc(s){ return String(s||'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+function fmtSize(n){ return n >= 1048576 ? (n/1048576).toFixed(1)+'MB' : Math.max(1, Math.round(n/1024))+'KB'; }
+function setStatus(msg, type){ const el=$('formStatus'); el.textContent=msg||''; el.className='status '+(type||''); }
+
+function renderFiles(){
+  const el = $('fileList');
+  el.innerHTML = picked.map((f,i)=>`<div class="file-item"><span class="nm">📄 ${esc(f.name)} <span class="small">· ${fmtSize(f.size)}</span></span><button type="button" data-i="${i}" aria-label="제거">✕</button></div>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>{ picked.splice(Number(b.dataset.i),1); renderFiles(); }));
+}
+
+function addFiles(list){
+  for(const f of list){
+    if(picked.length >= MAX_FILES){ setStatus('파일은 최대 '+MAX_FILES+'개까지 가능합니다.', 'err'); break; }
+    if(f.size > MAX_FILE){ setStatus('파일이 너무 큽니다(25MB): '+f.name, 'err'); continue; }
+    if(picked.some(p=>p.name===f.name && p.size===f.size)) continue;
+    picked.push(f);
+  }
+  const total = picked.reduce((s,f)=>s+f.size,0);
+  if(total > MAX_TOTAL){ setStatus('전체 용량이 60MB를 넘습니다. 파일을 줄여주세요.', 'err'); }
+  renderFiles();
+}
+
+function fileToBase64(file){
+  return new Promise((resolve, reject)=>{
+    const r = new FileReader();
+    r.onload = ()=> resolve(String(r.result).split(',')[1] || '');
+    r.onerror = ()=> reject(new Error('파일 읽기 실패: '+file.name));
+    r.readAsDataURL(file);
+  });
+}
+
+function setupDrop(){
+  const drop = $('drop'), input = $('fFiles');
+  $('pickBtn').addEventListener('click', ()=>input.click());
+  input.addEventListener('change', ()=>{ addFiles(input.files); input.value=''; });
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev, (e)=>{ e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev, (e)=>{ e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e)=>{ if(e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+}
+
+async function submitForm(e){
+  e.preventDefault();
+  const name=$('fName').value.trim(), contact=$('fContact').value.trim(), title=$('fTitle').value.trim();
+  if(!name){ setStatus('이름을 입력하세요.', 'err'); $('fName').focus(); return; }
+  if(!contact){ setStatus('연락처를 입력하세요.', 'err'); $('fContact').focus(); return; }
+  if(!title){ setStatus('작품 이름을 입력하세요.', 'err'); $('fTitle').focus(); return; }
+  if(!$('fConsent').checked){ setStatus('개인정보 수집·이용에 동의해야 제출할 수 있습니다.', 'err'); return; }
+  const github=$('fGithub').value.trim();
+  if(!picked.length && !github){ setStatus('자동화 파일을 올리거나 GitHub 주소를 입력하세요.', 'err'); return; }
+
+  const btn=$('submitBtn'); btn.disabled=true;
+  setStatus('파일 준비 중...', 'warn');
+  try{
+    const files=[];
+    for(const f of picked){
+      files.push({ name: f.name, content_base64: await fileToBase64(f) });
+    }
+    setStatus('제출 중...', 'warn');
+    const res = await fetch('/api/submit', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        name, contact, title,
+        description: $('fDesc').value.trim(),
+        github_url: github,
+        video_url: $('fVideo').value.trim(),
+        files,
+        consent: true,
+        agent: 'browser',
+        kind: $('fKind').value
+      })
+    });
+    const d = await res.json().catch(()=>({}));
+    if(!res.ok || !d.ok){
+      const errs = d.errors || [d.error || ('HTTP '+res.status)];
+      setStatus('제출 실패: ' + errs.join(' / '), 'err');
+      return;
+    }
+    setStatus('✓ ' + (d.message || '제출 완료'), 'ok');
+    $('submitForm').reset();
+    picked=[]; renderFiles();
+    await loadGallery();
+    document.getElementById('gallery').scrollIntoView({behavior:'smooth'});
+  }catch(err){
+    setStatus('오류: ' + err.message, 'err');
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+const KIND_LABEL = { presentation: '📊 발표자료', todo: '✅ 해야 할 일', program: '⚙️ 자동화' };
+const KIND_CLASS = { presentation: 'vid', todo: 'todo', program: 'gh' };
+let boardItems = [];
+let boardFilter = 'all';
+
+async function loadGallery(){
+  try{
+    const res = await fetch('/api/submissions');
+    const d = await res.json();
+    boardItems = d.submissions || [];
+    renderBoard();
+  }catch(e){
+    $('board').innerHTML = '<div class="empty">목록을 불러오지 못했습니다. 서버가 실행 중인지 확인해 주세요.</div>';
+  }
+}
+
+function renderBoard(){
+  const el = $('board');
+  const items = boardItems.filter(w => boardFilter === 'all' || (w.kind || 'presentation') === boardFilter);
+  if(!items.length){
+    el.innerHTML = '<div class="empty">아직 공유된 보고가 없습니다. 첫 번째 보고를 올려보세요!</div>';
+    return;
+  }
+  el.innerHTML = items.map(w=>{
+    const kind = w.kind || 'presentation';
+    const done = w.status === 'done';
+    return `<div class="work ${done?'done':''}">
+      <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px">
+        <h3>${esc(w.title)}</h3>
+        <span class="tag ${KIND_CLASS[kind]||''}">${KIND_LABEL[kind]||esc(kind)}</span>
+      </div>
+      <div class="by">by ${esc(w.name)} · ${esc((w.created_at||'').slice(0,10))}</div>
+      ${w.description?`<p>${esc(w.description)}</p>`:''}
+      ${kind==='todo'?`<button type="button" class="ghost small-btn" onclick="toggleStatus('${esc(w.id)}','${done?'open':'done'}')">${done?'↺ 미완료로 되돌리기':'✓ 완료로 표시'}</button>`:''}
+      <div class="tags">
+        ${w.github_url?`<a class="tag gh" href="${esc(w.github_url)}" target="_blank" rel="noreferrer">GitHub</a>`:''}
+        ${w.video_url?`<a class="tag vid" href="${esc(w.video_url)}" target="_blank" rel="noreferrer">데모 영상</a>`:''}
+        ${(w.files||[]).slice(0,3).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}
+        ${(w.files||[]).length>3?`<span class="tag">+${w.files.length-3}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+window.toggleStatus = async (id, status)=>{
+  try{
+    const res = await fetch('/api/status', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id, status}) });
+    const d = await res.json().catch(()=>({}));
+    if(!res.ok || !d.ok){ setStatus(d.error || '상태 변경에 실패했습니다.', 'err'); return; }
+    await loadGallery();
+  }catch(e){ setStatus(e.message, 'err'); }
+};
+
+document.querySelectorAll('#boardFilters .chip-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    boardFilter = btn.dataset.filter;
+    document.querySelectorAll('#boardFilters .chip-btn').forEach(b=>b.classList.toggle('active', b===btn));
+    renderBoard();
+  });
+});
+
+$('submitForm').addEventListener('submit', submitForm);
+setupDrop();
+loadGallery();
+</script>
+</body>
+</html>
